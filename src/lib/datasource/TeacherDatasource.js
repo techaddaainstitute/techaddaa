@@ -1,6 +1,10 @@
 import { supabase } from '../supabase';
 
 export class TeacherDatasource {
+  static normalizeEmail(email = '') {
+    return String(email).trim().toLowerCase();
+  }
+
   static generateSessionToken() {
     const array = new Uint8Array(32);
     if (typeof window !== 'undefined' && window.crypto?.getRandomValues) {
@@ -15,24 +19,25 @@ export class TeacherDatasource {
 
   static validateEmail(email) {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    return emailRegex.test(email);
+    return emailRegex.test(this.normalizeEmail(email));
   }
 
   static async teacherLogin(email, password) {
     try {
+      const normalizedEmail = this.normalizeEmail(email);
       const { data: teacherData, error: teacherError } = await supabase
         .rpc('verify_teacher_password', {
-          p_email: email,
+          p_email: normalizedEmail,
           p_password: password
         });
 
       if (teacherError) {
-        await supabase.rpc('handle_teacher_failed_login', { p_email: email });
+        await supabase.rpc('handle_teacher_failed_login', { p_email: normalizedEmail });
         throw new Error('Invalid teacher credentials');
       }
 
       if (!teacherData || teacherData.length === 0) {
-        await supabase.rpc('handle_teacher_failed_login', { p_email: email });
+        await supabase.rpc('handle_teacher_failed_login', { p_email: normalizedEmail });
         throw new Error('Invalid teacher credentials');
       }
 

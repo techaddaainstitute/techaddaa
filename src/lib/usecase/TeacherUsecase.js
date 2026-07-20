@@ -4,15 +4,17 @@ import TeacherDatasource from '../datasource/TeacherDatasource';
 export class TeacherUsecase {
   static async teacherLoginUsecase(email, password) {
     try {
-      if (!email || !password) {
+      const normalizedEmail = TeacherDatasource.normalizeEmail(email);
+
+      if (!normalizedEmail || !password) {
         throw new Error('Email and password are required');
       }
 
-      if (!TeacherDatasource.validateEmail(email)) {
+      if (!TeacherDatasource.validateEmail(normalizedEmail)) {
         throw new Error('Please enter a valid email address');
       }
 
-      const result = await TeacherDatasource.teacherLogin(email, password);
+      const result = await TeacherDatasource.teacherLogin(normalizedEmail, password);
 
       if (!result.success) {
         throw new Error('Teacher login failed');

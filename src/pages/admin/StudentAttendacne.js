@@ -13,6 +13,7 @@ const StudentAttendacne = ({ students = [] }) => {
   const [attendanceDate, setAttendanceDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [attendanceMap, setAttendanceMap] = useState({}); // { [user_id]: attendanceRow }
   const [loading, setLoading] = useState(false);
+  const activeStudents = (students || []).filter((student) => student?.is_active !== false);
 
   const loadAttendance = async (dateStr) => {
     try {
@@ -117,8 +118,8 @@ const StudentAttendacne = ({ students = [] }) => {
               <tr>
                 <td colSpan="6" className="text-center text-muted">Loading attendance...</td>
               </tr>
-            ) : (students && students.length > 0 ? (
-              students.map((s) => {
+            ) : (activeStudents.length > 0 ? (
+              activeStudents.map((s) => {
                 const rec = attendanceMap[s.id] || {};
                 const { telHref, waHref } = buildContactLinks(s.phone_number);
                 return (
@@ -230,7 +231,7 @@ const StudentAttendacne = ({ students = [] }) => {
               })
             ) : (
               <tr>
-                <td colSpan="6" className="text-center text-muted">No students found</td>
+                <td colSpan="6" className="text-center text-muted">No active students found</td>
               </tr>
             ))}
           </tbody>

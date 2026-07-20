@@ -422,6 +422,7 @@ export class AdminDatasource {
           full_name,
           email,
           phone_number,
+          is_active,
           role,
           created_at,
           updated_at,
@@ -458,7 +459,7 @@ export class AdminDatasource {
             enrollment_count: enrollments.length,
             active_enrollments: activeEnrollments.length,
             latest_course: enrollments.length > 0 ? enrollments[0].courses?.title : null,
-            is_active: activeEnrollments.length > 0
+            is_active: student.is_active !== false
           };
         })
       );
@@ -787,19 +788,22 @@ export class AdminDatasource {
    */
   static async updateStudentStatus(studentId, isActive) {
     try {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('user_profiles')
         .update({
+          is_active: !!isActive,
           updated_at: new Date().toISOString()
         })
         .eq('id', studentId)
-        .eq('role', 'student');
+        .eq('role', 'student')
+        .select('id, is_active')
+        .single();
 
       if (error) {
         throw new Error(error.message);
       }
 
-      return { success: true };
+      return { success: true, student: data };
 
     } catch (error) {
       console.error('❌ AdminDatasource update student status error:', error);
@@ -1023,6 +1027,7 @@ export class AdminDatasource {
         email: mappedData.email,
         phone_number: mappedData.phone_number.trim(), // Ensure NOT NULL constraint is met
         date_of_birth: mappedData.date_of_birth || null, // Include date_of_birth field
+        is_active: true,
         role: 'student',
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString()
@@ -1052,6 +1057,7 @@ export class AdminDatasource {
           full_name: mappedData.full_name || '',
           phone_number: mappedData.phone_number.trim(), // Ensure NOT NULL constraint is met
           date_of_birth: mappedData.date_of_birth || null, // Include date_of_birth field
+          is_active: true,
           role: 'student',
           updated_at: new Date().toISOString()
         };
@@ -1521,7 +1527,8 @@ export class AdminDatasource {
           user_profiles!user_id (
             full_name,
             email,
-            phone_number
+            phone_number,
+            is_active
           ),
           courses!course_id (
             title,
@@ -1542,6 +1549,7 @@ export class AdminDatasource {
         student_name: fee.user_profiles?.full_name || 'N/A',
         student_email: fee.user_profiles?.email || 'N/A',
         phone_number: fee.user_profiles?.phone_number || null,
+        is_active: fee.user_profiles?.is_active !== false,
         course_title: fee.courses?.title || fee.course_name || 'N/A',
         installment_number: fee.installment_number || 0,
         total_installments: fee.total_installments || 0,
@@ -1711,8 +1719,9 @@ export class AdminDatasource {
    */
   static async createTeacher(teacherData) {
     try {
+      const normalizedEmail = String(teacherData.email || '').trim().toLowerCase();
       const { data, error } = await supabase.rpc('create_teacher', {
-        p_email: teacherData.email,
+        p_email: normalizedEmail,
         p_password: teacherData.password,
         p_full_name: teacherData.full_name,
         p_phone_number: teacherData.phone_number || null,
@@ -1739,9 +1748,10 @@ export class AdminDatasource {
    */
   static async updateTeacher(teacherId, teacherData) {
     try {
+      const normalizedEmail = String(teacherData.email || '').trim().toLowerCase();
       const { data, error } = await supabase.rpc('update_teacher_profile', {
         p_teacher_id: teacherId,
-        p_email: teacherData.email,
+        p_email: normalizedEmail,
         p_full_name: teacherData.full_name,
         p_phone_number: teacherData.phone_number || null,
         p_joining_date: teacherData.joining_date || null,

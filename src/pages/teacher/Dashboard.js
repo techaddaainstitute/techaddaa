@@ -37,6 +37,7 @@ const TeacherDashboard = () => {
   const [showAddStudentModal, setShowAddStudentModal] = useState(false);
   const [searchStudents, setSearchStudents] = useState('');
   const [searchFees, setSearchFees] = useState('');
+  const [showOnlyEnabledStudentFees, setShowOnlyEnabledStudentFees] = useState(true);
   const [formError, setFormError] = useState('');
   const [formSuccess, setFormSuccess] = useState('');
   const [studentFormData, setStudentFormData] = useState({
@@ -96,9 +97,12 @@ const TeacherDashboard = () => {
   };
 
   const getFilteredPendingFees = () => {
+    const baseFees = showOnlyEnabledStudentFees
+      ? (pendingFees || []).filter((fee) => fee.is_active !== false)
+      : (pendingFees || []);
     const q = (searchFees || '').trim().toLowerCase();
-    if (!q) return pendingFees;
-    return (pendingFees || []).filter((fee) => {
+    if (!q) return baseFees;
+    return baseFees.filter((fee) => {
       const student = String(fee.student_name || '').toLowerCase();
       const course = String(fee.course_title || '').toLowerCase();
       const installment = `${fee.installment_number}/${fee.total_installments}`.toLowerCase();
@@ -413,14 +417,24 @@ const TeacherDashboard = () => {
                   <FaFileInvoiceDollar className="me-2" />
                   Pending Fees
                 </h5>
-                <Form.Control
-                  type="text"
-                  placeholder="Search pending fees..."
-                  size="sm"
-                  value={searchFees}
-                  onChange={(e) => setSearchFees(e.target.value)}
-                  style={{ width: '220px' }}
-                />
+                <div className="d-flex align-items-center gap-2">
+                  <Form.Check
+                    type="switch"
+                    id="teacher-financial-enabled-only"
+                    label="Hide Disabled"
+                    checked={showOnlyEnabledStudentFees}
+                    onChange={(e) => setShowOnlyEnabledStudentFees(e.target.checked)}
+                    className="mb-0"
+                  />
+                  <Form.Control
+                    type="text"
+                    placeholder="Search pending fees..."
+                    size="sm"
+                    value={searchFees}
+                    onChange={(e) => setSearchFees(e.target.value)}
+                    style={{ width: '220px' }}
+                  />
+                </div>
               </Card.Header>
               <Card.Body>
                 <Table responsive hover>

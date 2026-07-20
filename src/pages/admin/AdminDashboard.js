@@ -36,6 +36,8 @@ const AdminDashboard = () => {
   const [showAddAccountModal, setShowAddAccountModal] = useState(false);
   const [showCertificateViewModal, setShowCertificateViewModal] = useState(false);
   const [showTeacherModal, setShowTeacherModal] = useState(false);
+  const [showStudentStatusModal, setShowStudentStatusModal] = useState(false);
+  const [selectedStudentStatusChange, setSelectedStudentStatusChange] = useState(null);
 
   // Form data states
   const [studentFormData, setStudentFormData] = useState({
@@ -108,6 +110,7 @@ const AdminDashboard = () => {
   const [searchCourses, setSearchCourses] = useState('');
   const [searchEnrollments, setSearchEnrollments] = useState('');
   const [searchFees, setSearchFees] = useState('');
+  const [showOnlyEnabledStudentFees, setShowOnlyEnabledStudentFees] = useState(true);
   const [searchCertificates, setSearchCertificates] = useState('');
   const [certificateStudentSearch, setCertificateStudentSearch] = useState('');
   const [certificateFormData, setCertificateFormData] = useState({
@@ -340,9 +343,12 @@ const AdminDashboard = () => {
 
   // Pending Fees (Financial): filter and export
   const getFilteredPendingFees = () => {
+    const baseFees = showOnlyEnabledStudentFees
+      ? (pendingFees || []).filter((f) => f.is_active !== false)
+      : (pendingFees || []);
     const q = (searchFees || '').trim().toLowerCase();
-    if (!q) return pendingFees;
-    return (pendingFees || []).filter((f) => {
+    if (!q) return baseFees;
+    return baseFees.filter((f) => {
       const student = String(f.student_name || '').toLowerCase();
       const course = String(f.course_title || '').toLowerCase();
       const installment = `${f.installment_number}/${f.total_installments}`.toLowerCase();
@@ -643,6 +649,35 @@ const AdminDashboard = () => {
     } catch (error) {
       console.error('Error marking fee as paid:', error);
     }
+  };
+
+  const applyStudentStatusChange = async (student, nextStatus) => {
+    try {
+      const result = await AdminUsecase.updateStudentStatusUsecase(student.id, nextStatus);
+      if (result.success) {
+        setStudents((prev) => prev.map((item) => (
+          item.id === student.id ? { ...item, is_active: nextStatus } : item
+        )));
+      }
+    } catch (error) {
+      console.error('Error updating student status:', error);
+    } finally {
+      setSelectedStudentStatusChange(null);
+      setShowStudentStatusModal(false);
+    }
+  };
+
+  const handleStudentStatusToggle = (student) => {
+    if (!student?.id) return;
+
+    const nextStatus = !student.is_active;
+    if (!nextStatus) {
+      setSelectedStudentStatusChange({ student, nextStatus });
+      setShowStudentStatusModal(true);
+      return;
+    }
+
+    applyStudentStatusChange(student, nextStatus);
   };
 
   const handleLogout = async () => {
@@ -1364,6 +1399,14 @@ const AdminDashboard = () => {
                           >
                             Enroll
                           </Button>
+                          <Button
+                            variant={student.is_active ? 'outline-danger' : 'outline-success'}
+                            size="sm"
+                            className="ms-2"
+                            onClick={() => handleStudentStatusToggle(student)}
+                          >
+                            {student.is_active ? 'Disable' : 'Enable'}
+                          </Button>
                         </td>
                       </tr>
                     )) : (
@@ -1905,6 +1948,14 @@ const AdminDashboard = () => {
               <Card.Header className="d-flex justify-content-between align-items-center">
                 <h5 className="mb-0">Pending Fees</h5>
                 <div className="d-flex align-items-center gap-2">
+                  <Form.Check
+                    type="switch"
+                    id="admin-financial-enabled-only"
+                    label="Hide Disabled"
+                    checked={showOnlyEnabledStudentFees}
+                    onChange={(e) => setShowOnlyEnabledStudentFees(e.target.checked)}
+                    className="mb-0"
+                  />
                   <Form.Control
                     type="text"
                     placeholder="Search..."
@@ -2819,6 +2870,54 @@ const AdminDashboard = () => {
           </Button>
           <Button variant="primary" onClick={handleAddAccount}>
             Add Statement
+          </Button>
+        </Modal.Footer>
+      </Modal>
+
+      <Modal
+        show={showStudentStatusModal}
+        onHide={() => {
+          setShowStudentStatusModal(false);
+          setSelectedStudentStatusChange(null);
+        }}
+        centered
+      >
+        <Modal.Header closeButton>
+          <Modal.Title>Disable Student</Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          {selectedStudentStatusChange?.student ? (
+            <div>
+              Are you sure you want to disable{' '}
+              <strong>{selectedStudentStatusChange.student.full_name || selectedStudentStatusChange.student.name || 'this student'}</strong>?
+              Disabled students will be hidden from attendance for admin and teacher.
+            </div>
+          ) : (
+            <div className="text-muted">No student selected.</div>
+          )}
+        </Modal.Body>
+        <Modal.Footer>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setShowStudentStatusModal(false);
+              setSelectedStudentStatusChange(null);
+            }}
+          >
+            Cancel
+          </Button>
+          <Button
+            variant="danger"
+            onClick={() => {
+              if (selectedStudentStatusChange?.student) {
+                applyStudentStatusChange(
+                  selectedStudentStatusChange.student,
+                  selectedStudentStatusChange.nextStatus
+                );
+              }
+            }}
+          >
+            Disable Student
           </Button>
         </Modal.Footer>
       </Modal>

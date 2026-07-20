@@ -2,6 +2,11 @@
 -- Migration: Add Teacher Management Helper Functions
 -- =============================================
 
+UPDATE public.teacher
+SET email = lower(trim(email))
+WHERE email IS NOT NULL
+  AND email <> lower(trim(email));
+
 CREATE OR REPLACE FUNCTION public.create_teacher_session(
   p_teacher_id UUID,
   p_session_token TEXT,
@@ -129,7 +134,7 @@ RETURNS UUID AS $$
 BEGIN
   UPDATE public.teacher
   SET
-    email = p_email,
+    email = lower(trim(p_email)),
     full_name = p_full_name,
     phone_number = p_phone_number,
     joining_date = p_joining_date,

@@ -208,7 +208,7 @@ BEGIN
     address,
     created_by
   ) VALUES (
-    p_email,
+    lower(trim(p_email)),
     v_password_hash,
     p_full_name,
     p_phone_number,
@@ -254,7 +254,7 @@ BEGIN
     t.is_active,
     t.last_login
   FROM public.teacher t
-  WHERE t.email = p_email
+  WHERE lower(trim(t.email)) = lower(trim(p_email))
     AND t.password_hash = crypt(p_password, t.password_hash)
     AND t.is_active = true
     AND (t.locked_until IS NULL OR t.locked_until < NOW());
@@ -279,13 +279,13 @@ DECLARE
 BEGIN
   UPDATE public.teacher
   SET failed_login_attempts = failed_login_attempts + 1
-  WHERE email = p_email
+  WHERE lower(trim(email)) = lower(trim(p_email))
   RETURNING failed_login_attempts INTO v_attempts;
 
   IF v_attempts >= 5 THEN
     UPDATE public.teacher
     SET locked_until = NOW() + INTERVAL '30 minutes'
-    WHERE email = p_email;
+    WHERE lower(trim(email)) = lower(trim(p_email));
   END IF;
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
