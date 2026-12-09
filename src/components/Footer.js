@@ -126,13 +126,13 @@ const Footer = () => {
             </p>
           </Col>
           <Col md={6} className="text-md-end">
-            <a href="#" className="text-white-50 text-decoration-none me-3 hover-glow">
+            <a href="/privacy-policy" className="text-white-50 text-decoration-none me-3 hover-glow">
               Privacy Policy
             </a>
-            <a href="#" className="text-white-50 text-decoration-none me-3 hover-glow">
+            <a href="/terms-and-conditions" className="text-white-50 text-decoration-none me-3 hover-glow">
               Terms of Service
             </a>
-            <a href="#" className="text-white-50 text-decoration-none hover-glow">
+            <a href="/contact" className="text-white-50 text-decoration-none hover-glow">
               Support
             </a>
           </Col>

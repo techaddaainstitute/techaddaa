@@ -21,6 +21,7 @@ import PaymentCheck from './pages/PaymentCheck';
 import Contact from './pages/Contact';
 import TermsAndConditions from './pages/TermsAndConditions';
 import RefundPolicy from './pages/RefundPolicy';
+import PrivacyPolicy from './pages/PrivacyPolicy';
 import AdminLogin from './pages/admin/Login';
 import AdminDashboardNew from './pages/admin/AdminDashboard';
 import AdminChangePassword from './pages/admin/AdminChangePassword';
@@ -73,6 +74,7 @@ function AppContent() {
           <Route path="/contact" element={<Contact />} />
           <Route path="/terms-and-conditions" element={<TermsAndConditions />} />
           <Route path="/refund-policy" element={<RefundPolicy />} />
+          <Route path="/privacy-policy" element={<PrivacyPolicy />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route
